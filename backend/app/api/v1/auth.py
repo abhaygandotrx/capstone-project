@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.deps import get_current_user
 from app.core.permissions import ROLE_PERMISSIONS
-from app.core.rate_limit import enforce
+from app.core.rate_limit import check_failures, enforce, record_failure
 from app.core.security import create_token, decode_token, hash_password, verify_password
 from app.db.base import utcnow
 from app.db.session import get_db
@@ -51,10 +51,12 @@ def _me(user: User) -> MeOut:
 
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
-    enforce(request, "login", get_settings().rate_limit_login_per_minute)
+    limit = get_settings().rate_limit_login_per_minute
+    check_failures(request, "login-failures", limit)
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     valid = verify_password(body.password, user.hashed_password if user else _DUMMY_HASH)
     if not user or not valid or not user.is_active:
+        record_failure(request, "login-failures", limit)
         audit.record(
             db,
             "auth.login_failed",

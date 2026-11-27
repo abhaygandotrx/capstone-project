@@ -18,6 +18,7 @@ x-backend-env: &backend-env
   BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Platform Admin}
   GITHUB_TOKEN: ${GITHUB_TOKEN:-}
   GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
   JENKINS_URL: ${JENKINS_URL:-}
   JENKINS_USER: ${JENKINS_USER:-}
   JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-}
@@ -120,6 +121,20 @@ services:
     deploy:
       resources:
         limits: { memory: 64m }
+
+  # Optional: relay GitHub webhooks to this machine (GitHub cannot reach localhost).
+  #   SMEE_URL=https://smee.io/<channel> docker compose --profile webhooks up -d smee
+  smee:
+    image: node:22.16-alpine
+    profiles: ["webhooks"]
+    restart: unless-stopped
+    user: "node"
+    command: ["npx", "--yes", "smee-client@2", "--url", "${SMEE_URL:-}", "--target", "http://backend:8000/api/v1/webhooks/github"]
+    depends_on:
+      backend: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 128m }
 
 volumes:
   pgdata:

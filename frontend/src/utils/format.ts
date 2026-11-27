@@ -6,7 +6,9 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   if (abs < 45) return 'just now'
   if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute')
   if (abs < 86400) return rtf.format(Math.round(seconds / 3600), 'hour')
-  return rtf.format(Math.round(seconds / 86400), 'day')
+  if (abs < 86400 * 30) return rtf.format(Math.round(seconds / 86400), 'day')
+  if (abs < 86400 * 365) return rtf.format(Math.round(seconds / (86400 * 30)), 'month')
+  return rtf.format(Math.round(seconds / (86400 * 365)), 'year')
 }
 
 export function formatDateTime(iso: string): string {

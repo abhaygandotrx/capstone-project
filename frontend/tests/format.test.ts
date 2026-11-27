@@ -15,6 +15,8 @@ describe('format utils', () => {
     expect(timeAgo('2026-11-27T11:59:50Z', now)).toBe('just now')
     expect(timeAgo('2026-11-27T11:55:00Z', now)).toBe('5 minutes ago')
     expect(timeAgo('2026-11-26T12:00:00Z', now)).toBe('yesterday')
+    expect(timeAgo('2026-08-27T12:00:00Z', now)).toBe('3 months ago')
+    expect(timeAgo('2014-02-12T12:00:00Z', now)).toBe('13 years ago')
   })
 
   it('humanizes audit actions and initials', () => {

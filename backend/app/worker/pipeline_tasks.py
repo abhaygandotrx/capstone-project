@@ -25,13 +25,17 @@ def _mark_error(pipeline_id: str, reason: str) -> None:
             db.commit()
 
 
+class PipelineNotStartedError(RuntimeError):
+    """The pipeline could not be executed. The job is marked failed; the run is marked ERROR."""
+
+
 @celery_app.task(name="pipeline.start")
 def start_pipeline(job_id: str, pipeline_id: str) -> dict[str, Any]:
     def work(_: BackgroundJob) -> dict[str, Any]:
         if not get_settings().jenkins_url:
             reason = "Jenkins is not configured (JENKINS_URL) — the pipeline cannot run"
             _mark_error(pipeline_id, reason)
-            return {"pipeline_id": pipeline_id, "started": False, "reason": reason}
+            raise PipelineNotStartedError(reason)
         raise NotImplementedError("Jenkins execution is added in the CI/CD milestone")
 
     return run_tracked(job_id, work)

@@ -53,7 +53,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                           aria-hidden
                         />
                         <span className="flex-1">{item.label}</span>
-                        {item.phase > 1 && (
+                        {!item.ready && (
                           <span className="rounded px-1 text-[9px] font-semibold text-ink-3 ring-1 ring-line">
                             P{item.phase}
                           </span>

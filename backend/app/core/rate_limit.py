@@ -36,6 +36,18 @@ class RateLimiter:
                 self._local.clear()
             return count + 1 <= limit, window_seconds - int(time.time() % window_seconds)
 
+    def current(self, key: str, window_seconds: int = 60) -> int:
+        """Hits recorded for `key` in the current window, without recording a new one."""
+        full_key = f"ratelimit:{key}:{int(time.time() // window_seconds)}"
+        client = get_redis()
+        if client is not None:
+            try:
+                return int(client.get(full_key) or 0)
+            except redis.RedisError:
+                pass
+        with self._lock:
+            return self._local.get(full_key, (0, 0.0))[0]
+
     def reset(self) -> None:
         with self._lock:
             self._local.clear()
@@ -46,6 +58,25 @@ limiter = RateLimiter()
 
 def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
+
+
+def _too_many(retry_after: int) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail="Too many requests. Please try again later.",
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
+def check_failures(request: Request, scope: str, limit: int, window_seconds: int = 60) -> None:
+    """Block when recent *failures* reached the limit (brute-force protection that never locks out
+    legitimate users who sign in successfully)."""
+    if limiter.current(f"{scope}:{client_ip(request)}", window_seconds) >= limit:
+        raise _too_many(window_seconds - int(time.time() % window_seconds))
+
+
+def record_failure(request: Request, scope: str, limit: int, window_seconds: int = 60) -> None:
+    limiter.hit(f"{scope}:{client_ip(request)}", limit, window_seconds)
 
 
 def enforce(request: Request, scope: str, limit: int, window_seconds: int = 60) -> None:

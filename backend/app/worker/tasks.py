@@ -30,7 +30,7 @@ def run_tracked(job_id: str, fn: Callable[[BackgroundJob], dict[str, Any]]) -> d
             BACKGROUND_TASKS.labels(job.type, "succeeded").inc()
             return result
         except Exception as exc:
-            job.status, job.error = JobStatus.FAILED, f"{type(exc).__name__}: {exc}"
+            job.status, job.error = JobStatus.FAILED, str(exc) or type(exc).__name__
             BACKGROUND_TASKS.labels(job.type, "failed").inc()
             logger.exception("background job failed", extra={"job_id": job_id, "job_type": job.type})
             raise

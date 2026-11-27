@@ -1,15 +1,24 @@
 import { api } from './api'
 import type {
+  Application,
   AuditLog,
+  Branch,
+  BuildConfig,
+  Commit,
+  Environment,
+  EnvironmentInput,
   IntegrationStatus,
   Job,
   Me,
   Notification,
   Overview,
   Page,
+  Repository,
+  RepositoryCreated,
   Role,
   TokenResponse,
   User,
+  WebhookDelivery,
 } from '@/types/api'
 
 export const authApi = {
@@ -43,4 +52,48 @@ export const platformApi = {
   unreadCount: () => api.get<{ count: number }>('/notifications/unread-count').then((r) => r.data.count),
   markRead: (id: string) => api.post(`/notifications/${id}/read`),
   markAllRead: () => api.post('/notifications/read-all'),
+}
+
+export const repositoriesApi = {
+  list: () => api.get<Repository[]>('/repositories').then((r) => r.data),
+  get: (id: string) => api.get<Repository>(`/repositories/${id}`).then((r) => r.data),
+  connect: (repository: string, access_token?: string) =>
+    api.post<RepositoryCreated>('/repositories', { repository, access_token: access_token || null }).then((r) => r.data),
+  sync: (id: string) => api.post<Repository>(`/repositories/${id}/sync`).then((r) => r.data),
+  setToken: (id: string, access_token: string | null) =>
+    api.put<Repository>(`/repositories/${id}/token`, { access_token }).then((r) => r.data),
+  remove: (id: string) => api.delete(`/repositories/${id}`),
+  branches: (id: string) => api.get<Branch[]>(`/repositories/${id}/branches`).then((r) => r.data),
+  commits: (id: string, branch?: string, limit = 20) =>
+    api.get<Commit[]>(`/repositories/${id}/commits`, { params: { branch, limit } }).then((r) => r.data),
+  deliveries: (id: string, page = 1) =>
+    api.get<Page<WebhookDelivery>>(`/repositories/${id}/deliveries`, { params: { page, size: 20 } }).then((r) => r.data),
+  registerWebhook: (id: string) => api.post<Repository>(`/repositories/${id}/webhook/register`).then((r) => r.data),
+  rotateSecret: (id: string) =>
+    api
+      .post<{ webhook_secret: string; registered_on_github: boolean }>(`/repositories/${id}/webhook/rotate-secret`)
+      .then((r) => r.data),
+}
+
+export const applicationsApi = {
+  list: (params: { q?: string; page?: number; size?: number } = {}) =>
+    api.get<Page<Application>>('/applications', { params }).then((r) => r.data),
+  get: (id: string) => api.get<Application>(`/applications/${id}`).then((r) => r.data),
+  create: (body: {
+    name: string
+    display_name?: string
+    description?: string
+    repository_id?: string | null
+    branch?: string
+    build_config?: Partial<BuildConfig>
+    environments?: EnvironmentInput[]
+  }) => api.post<Application>('/applications', body).then((r) => r.data),
+  update: (id: string, body: Partial<{ display_name: string; description: string; branch: string; repository_id: string | null; build_config: Partial<BuildConfig> }>) =>
+    api.patch<Application>(`/applications/${id}`, body).then((r) => r.data),
+  remove: (id: string) => api.delete(`/applications/${id}`),
+  addEnvironment: (id: string, body: EnvironmentInput) =>
+    api.post<Environment>(`/applications/${id}/environments`, body).then((r) => r.data),
+  updateEnvironment: (envId: string, body: Partial<EnvironmentInput>) =>
+    api.patch<Environment>(`/environments/${envId}`, body).then((r) => r.data),
+  removeEnvironment: (envId: string) => api.delete(`/environments/${envId}`),
 }

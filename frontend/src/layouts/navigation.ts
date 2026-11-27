@@ -4,6 +4,7 @@ import {
   Bot,
   Boxes,
   GitBranch,
+  GitFork,
   LayoutDashboard,
   Rocket,
   ScrollText,
@@ -22,6 +23,8 @@ export interface NavItem {
   permission?: string
   /** Implementation phase in which this module is delivered (shown on not-yet-built pages). */
   phase: number
+  /** True once the module is implemented; false items render the honest "not built yet" page. */
+  ready?: boolean
   summary: string
 }
 
@@ -29,13 +32,22 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Operate',
     items: [
-      { to: '/', label: 'Overview', icon: LayoutDashboard, phase: 1, summary: 'Platform-wide health and activity.' },
+      { to: '/', label: 'Overview', icon: LayoutDashboard, phase: 1, ready: true, summary: 'Platform-wide health and activity.' },
       {
         to: '/applications',
         label: 'Applications',
         icon: AppWindow,
         phase: 2,
+        ready: true,
         summary: 'Register applications, connect GitHub repositories, configure branches, builds and environments.',
+      },
+      {
+        to: '/repositories',
+        label: 'Repositories',
+        icon: GitFork,
+        phase: 2,
+        ready: true,
+        summary: 'Connected GitHub repositories, branches, commit history and signed webhook deliveries.',
       },
       {
         to: '/pipelines',
@@ -109,9 +121,10 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         icon: FileClock,
         permission: 'audit:read',
         phase: 1,
+        ready: true,
         summary: 'Every security-relevant and state-changing action.',
       },
-      { to: '/settings', label: 'Settings', icon: Settings, phase: 1, summary: 'Profile, users and integrations.' },
+      { to: '/settings', label: 'Settings', icon: Settings, phase: 1, ready: true, summary: 'Profile, users and integrations.' },
     ],
   },
 ]

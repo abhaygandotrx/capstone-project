@@ -42,7 +42,7 @@ Legend: ✅ implemented & verified · 🟡 implemented, needs improvement · �
 | Token storage in `sessionStorage` | 🟡 | XSS-exposed by design; mitigated by strict CSP. HttpOnly-cookie migration evaluated in Phase 13 |
 | User management API + UI | ✅ | API tests + `users.test.tsx` + e2e |
 | Audit log (actor, IP, request ID, outcome) | ✅ | API tests + e2e |
-| Notifications (in-app) | 🟠 | Read/mark-read API + bell UI work; **nothing produces notifications yet** |
+| Notifications (in-app) | 🟡 | Produced on webhook-triggered pipelines (Milestone A); deployment/incident/recovery producers pending |
 | Background jobs (Celery + Redis + `background_jobs` table) | 🟡 | Verified with real worker (e2e). No retry policy / idempotency keys yet → Phase 15 |
 | Data model (17 tables) + Alembic | ✅ | migration round-trip + `alembic check` |
 | Prometheus `/metrics` (HTTP count/latency/errors, task, deploy, pipeline, incident, recovery counters) | 🟡 | HTTP metrics verified; domain counters are defined but not yet incremented by real flows |
@@ -52,8 +52,8 @@ Legend: ✅ implemented & verified · 🟡 implemented, needs improvement · �
 | Docker images (multi-stage, non-root, healthchecks) | ✅ | built and healthy in Compose |
 | Compose (prod-like + dev override) | 🟡 | Core works; **no monitoring/cicd/security profiles yet** |
 | GitHub Actions CI | 🟠 | Workflow present; never executed on GitHub until this push — verify on first run |
-| Applications / repositories / environments | ❌ | Tables exist, **no API or UI** |
-| GitHub integration (metadata, branches, commits, webhooks) | ❌ | 🔒 needs a token for private repos & webhook registration; public repos work unauthenticated |
+| Applications / repositories / environments | ✅ | Milestone A — API + UI, `test_github.py`, `repositories.test.tsx`, e2e `phase2-github.spec.ts` |
+| GitHub integration (metadata, branches, commits, webhooks) | ✅ | Milestone A — verified live against the real GitHub API (public repos); signed webhook path verified locally. 🔒 private repos / auto-registration need a token |
 | Jenkins CI/CD + Jenkinsfile | ❌ | 🔒 Jenkins runs locally (Compose `cicd` profile) — no external credentials needed |
 | Container registry / image lifecycle | ❌ | local `registry:2` planned |
 | Kubernetes integration, Helm, manifests | ❌ | needs Kind (not installed) |
@@ -81,8 +81,8 @@ Empty placeholder packages (`app/ai`, `app/incidents`, `app/recovery`, `app/inte
 | Background jobs | job badge in Integrations | `GET /jobs`, `GET /jobs/{id}` | `BackgroundJob` | worker container | `test_background_job_*`, e2e (real worker) | 🟡 |
 | Notifications | bell menu | `GET /notifications`, `…/unread-count`, `POST …/read`, `…/read-all` | `Notification` | — | `test_notifications_*` | 🟠 |
 | Observability hooks | — | `/metrics`, `/health`, `/ready` | — | — | `test_metrics_*`, `test_health_*`, probe regression | 🟡 |
-| Application registration | — | — | `Application`, `Environment` | — | — | ❌ |
-| Repository / GitHub | — | — | `Repository` | — | — | ❌ |
+| Application registration | `ApplicationsPage`, `ApplicationDetailPage` | `GET/POST /applications`, `GET/PATCH/DELETE /applications/{id}`, `POST /applications/{id}/environments`, `PATCH/DELETE /environments/{id}` | `Application`, `Environment` | — | `test_github.py` (app/env tests), `repositories.test.tsx`, e2e | ✅ |
+| Repository / GitHub | `RepositoriesPage`, `RepositoryDetailPage` | `GET/POST /repositories`, `…/{id}/sync`, `…/token`, `…/branches`, `…/commits`, `…/deliveries`, `…/webhook/register`, `…/webhook/rotate-secret`, `POST /webhooks/github` | `Repository`, `WebhookDelivery`, `PipelineExecution.dedupe_key` | smee relay (Compose profile `webhooks`) | `test_github.py` (34), `repositories.test.tsx`, e2e | ✅ |
 | Pipelines / builds | — | — | `PipelineExecution`, `BuildRecord` | — | — | ❌ |
 | Deployments | — | — | `DeploymentRecord` | — | — | ❌ |
 | Incidents / AI / recovery | — | — | `Incident`, `IncidentAnalysis`, `RecoveryAction` (seeded), `RecoveryExecution` | — | `test_bootstrap_seeds_*` | ❌ |
@@ -98,6 +98,9 @@ Empty placeholder packages (`app/ai`, `app/incidents`, `app/recovery`, `app/inte
 | Medium | Nothing emits notifications | Notification service added with deployment/incident/recovery flows |
 | Medium | No Celery retry/idempotency policy | Phase 15 |
 | Low | In-process rate-limit fallback is per-process (multiple workers → limit × workers when Redis is down) | Documented; acceptable degraded mode |
+| **High** (found in Milestone A) | nginx resolved `backend` once at start → **502 after any backend restart** | **Fixed**: per-request DNS resolution (`resolver` + variable upstream), configurable for Kubernetes; verified by force-recreating the backend |
+| Medium (found in Milestone A) | Login limiter counted *successful* logins → legitimate users/teams behind one IP locked out | **Fixed**: only failed attempts count; test added |
+| Low (found in Milestone A) | Background job reported `succeeded` when its pipeline could not start | **Fixed**: job marked failed with the reason |
 | Low | Tokens in `sessionStorage` | Evaluate HttpOnly cookies in Phase 13 |
 
 ## 6. Blocked / credential-dependent items

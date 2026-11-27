@@ -157,3 +157,124 @@ export interface Job {
   started_at: string | null
   finished_at: string | null
 }
+
+// ── Repositories & applications (Phase 2) ───────────────────
+export type PipelineStatus = 'queued' | 'running' | 'success' | 'failed' | 'aborted' | 'unstable' | 'error'
+export type HealthStatus = 'unknown' | 'healthy' | 'degraded' | 'unhealthy'
+export type EnvironmentTier = 'development' | 'staging' | 'production'
+
+export interface WebhookInfo {
+  payload_url: string
+  content_type: string
+  events: string[]
+  registered_on_github: boolean
+  active: boolean
+  last_delivery_at: string | null
+  last_event: string | null
+  last_status: string | null
+}
+
+export interface Repository {
+  id: string
+  provider: string
+  owner: string
+  name: string
+  full_name: string
+  html_url: string
+  default_branch: string
+  is_private: boolean
+  has_token: boolean
+  last_commit_sha: string | null
+  last_synced_at: string | null
+  description: string | null
+  language: string | null
+  stars: number
+  pushed_at: string | null
+  applications_count: number
+  webhook: WebhookInfo
+  created_at: string
+}
+
+export interface RepositoryCreated extends Repository {
+  webhook_secret: string
+}
+
+export interface Branch {
+  name: string
+  sha: string
+  protected: boolean
+}
+
+export interface Commit {
+  sha: string
+  short_sha: string
+  message: string
+  author_name: string
+  author_login: string | null
+  authored_at: string | null
+  html_url: string
+}
+
+export interface WebhookDelivery {
+  id: string
+  received_at: string
+  delivery_id: string
+  event: string
+  ref: string | null
+  commit_sha: string | null
+  sender: string | null
+  signature_valid: boolean
+  status: string
+  detail: string
+  pipelines_triggered: string[]
+}
+
+export interface BuildConfig {
+  language: 'python' | 'node' | 'generic'
+  jenkins_job: string
+  dockerfile: string
+  context: string
+  image_repository: string | null
+  trigger_on_push: boolean
+  fail_on_critical_vulnerabilities: boolean
+}
+
+export interface Environment {
+  id: string
+  name: string
+  tier: EnvironmentTier
+  namespace: string
+  strategy: DeploymentStrategy
+  replicas: number
+  auto_deploy: boolean
+  requires_approval: boolean
+  health_check_path: string
+  created_at: string
+}
+
+export interface EnvironmentInput {
+  name: string
+  tier?: EnvironmentTier
+  namespace?: string | null
+  strategy?: DeploymentStrategy
+  replicas?: number
+  auto_deploy?: boolean
+  requires_approval?: boolean
+  health_check_path?: string
+}
+
+export interface Application {
+  id: string
+  name: string
+  display_name: string
+  description: string
+  branch: string
+  build_config: BuildConfig
+  health_status: HealthStatus
+  health_checked_at: string | null
+  repository: { id: string; full_name: string; html_url: string; default_branch: string; is_private: boolean } | null
+  environments: Environment[]
+  latest_pipeline: { id: string; status: PipelineStatus; commit_sha: string | null; created_at: string } | null
+  created_at: string
+  updated_at: string
+}

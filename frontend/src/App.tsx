@@ -4,10 +4,14 @@ import { Spinner } from '@/components/ui/primitives'
 import { useAuth } from '@/contexts/AuthContext'
 import { AppLayout } from '@/layouts/AppLayout'
 import { ALL_NAV_ITEMS } from '@/layouts/navigation'
+import { ApplicationDetailPage } from '@/pages/ApplicationDetailPage'
+import { ApplicationsPage } from '@/pages/ApplicationsPage'
 import { AuditLogPage } from '@/pages/AuditLogPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { OverviewPage } from '@/pages/OverviewPage'
 import { PlannedPage } from '@/pages/PlannedPage'
+import { RepositoriesPage } from '@/pages/RepositoriesPage'
+import { RepositoryDetailPage } from '@/pages/RepositoryDetailPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import type { ReactNode } from 'react'
 
@@ -33,8 +37,6 @@ function NotFound() {
   )
 }
 
-const IMPLEMENTED = new Set(['/', '/audit', '/settings'])
-
 export default function App() {
   return (
     <>
@@ -57,7 +59,11 @@ export default function App() {
             }
           />
           <Route path="settings" element={<SettingsPage />} />
-          {ALL_NAV_ITEMS.filter((i) => !IMPLEMENTED.has(i.to)).map((item) => (
+          <Route path="applications" element={<ApplicationsPage />} />
+          <Route path="applications/:id" element={<ApplicationDetailPage />} />
+          <Route path="repositories" element={<RepositoriesPage />} />
+          <Route path="repositories/:id" element={<RepositoryDetailPage />} />
+          {ALL_NAV_ITEMS.filter((i) => !i.ready).map((item) => (
             <Route key={item.to} path={item.to.slice(1)} element={<PlannedPage item={item} />} />
           ))}
           <Route path="*" element={<NotFound />} />

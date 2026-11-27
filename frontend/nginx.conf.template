@@ -1,8 +1,6 @@
-upstream autoops_backend {
-    # Docker Compose / Kubernetes service name.
-    server backend:8000;
-}
-
+# Rendered by the nginx image's envsubst step (only ${NGINX_RESOLVER} and ${BACKEND_UPSTREAM} are substituted).
+# The backend address is resolved per request through DNS, so restarting/recreating the backend
+# (new container IP) never leaves nginx proxying to a stale address.
 server {
     listen 8080;
     server_name _;
@@ -11,6 +9,9 @@ server {
     client_max_body_size 5m;
 
     include /etc/nginx/snippets/security-headers.conf;
+
+    resolver ${NGINX_RESOLVER} valid=10s ipv6=off;
+    set $backend_upstream ${BACKEND_UPSTREAM};
 
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
@@ -23,7 +24,7 @@ server {
     }
 
     location /api/ {
-        proxy_pass http://autoops_backend;
+        proxy_pass $backend_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

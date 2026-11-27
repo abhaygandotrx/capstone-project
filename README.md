@@ -4,7 +4,7 @@
 deploy to Kubernetes with rolling / blue-green / canary strategies, observe everything, and let an AI-assisted,
 allowlisted recovery engine detect, analyse and fix failures.
 
-> **Status: Phase 1 of 10 complete** (foundation). See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)
+> **Status:** foundation + **GitHub integration** complete; Jenkins CI/CD in progress. See [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)
 > for the roadmap and verified results. Modules not yet built are clearly labelled in the UI — no mock data.
 
 ![Overview](docs/screenshots/02-overview.png)
@@ -20,9 +20,11 @@ allowlisted recovery engine detect, analyse and fix failures.
 | Background jobs | Celery + Redis with job status exposed via `/api/v1/jobs/{id}` |
 | Observability hooks | Prometheus `/metrics` (requests, latency, errors, tasks…), JSON logs with request IDs and secret redaction |
 | Integrations | Live health checks for PostgreSQL, Redis, Jenkins, Prometheus, Loki, Alertmanager, Grafana, Kubernetes, GitHub, AI |
-| Frontend | React 19 + TypeScript + Tailwind v4 dark dashboard: login, overview (real aggregates), audit log, users, integrations |
+| GitHub | Connect repos (public or token), live branches & commits, HMAC-verified idempotent webhooks that trigger pipelines — see [docs/INSTALLATION.md](docs/INSTALLATION.md#4-github-integration) |
+| Applications | Register apps with build presets and environments (namespace, strategy, replicas, approval policy) |
+| Frontend | React 19 + TypeScript + Tailwind v4 dark dashboard: login, overview, applications, repositories, audit log, users, integrations |
 | Containers | Multi-stage, non-root images with health checks; Compose for prod-like and hot-reload dev |
-| Tests | 39 backend (SQLite **and** PostgreSQL), 18 frontend component tests, 6 Playwright E2E |
+| Tests | 75 backend (SQLite **and** PostgreSQL + Redis), 24 frontend component tests, 8 Playwright E2E (incl. real GitHub API) |
 
 ## Quick start
 

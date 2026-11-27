@@ -131,3 +131,8 @@ def test_update_profile(client, admin_headers):
     resp = client.patch("/api/v1/auth/me", headers=admin_headers, json={"full_name": "Ops Lead"})
     assert resp.status_code == 200
     assert resp.json()["full_name"] == "Ops Lead"
+
+
+def test_successful_logins_do_not_consume_the_failure_budget(client):
+    for _ in range(8):  # more than the limit of 5
+        assert client.post("/api/v1/auth/login", json={"email": ADMIN[0], "password": ADMIN[1]}).status_code == 200

@@ -10,11 +10,22 @@ import {
   MinusCircle,
   PauseCircle,
   RotateCcw,
+  Ban,
+  HelpCircle,
+  Plug,
   XCircle,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { DeploymentStatus, IntegrationState, IncidentStatus, JobStatus, Severity } from '@/types/api'
+import type {
+  DeploymentStatus,
+  HealthStatus,
+  IntegrationState,
+  IncidentStatus,
+  JobStatus,
+  PipelineStatus,
+  Severity,
+} from '@/types/api'
 
 type Tone = 'good' | 'warning' | 'serious' | 'critical' | 'info' | 'neutral'
 
@@ -132,6 +143,42 @@ export function JobBadge({ status }: { status: JobStatus }) {
   const [tone, icon, label, spin] = jobMap[status]
   return (
     <Badge tone={tone} icon={icon} spin={spin}>
+      {label}
+    </Badge>
+  )
+}
+
+const pipelineMap: Record<PipelineStatus, [Tone, LucideIcon, string, boolean?]> = {
+  queued: ['neutral', CircleDashed, 'Queued'],
+  running: ['info', Loader2, 'Running', true],
+  success: ['good', CheckCircle2, 'Success'],
+  failed: ['critical', XCircle, 'Failed'],
+  unstable: ['warning', AlertTriangle, 'Unstable'],
+  aborted: ['neutral', Ban, 'Aborted'],
+  error: ['serious', Plug, 'Not run'],
+}
+
+/** "error" means the pipeline could not be executed (e.g. Jenkins unavailable) — not a failed build. */
+export function PipelineStatusBadge({ status }: { status: PipelineStatus }) {
+  const [tone, icon, label, spin] = pipelineMap[status]
+  return (
+    <Badge tone={tone} icon={icon} spin={spin}>
+      {label}
+    </Badge>
+  )
+}
+
+const healthMap: Record<HealthStatus, [Tone, LucideIcon, string]> = {
+  healthy: ['good', CheckCircle2, 'Healthy'],
+  degraded: ['warning', AlertTriangle, 'Degraded'],
+  unhealthy: ['critical', XCircle, 'Unhealthy'],
+  unknown: ['neutral', HelpCircle, 'Unknown'],
+}
+
+export function HealthBadge({ status }: { status: HealthStatus }) {
+  const [tone, icon, label] = healthMap[status]
+  return (
+    <Badge tone={tone} icon={icon}>
       {label}
     </Badge>
   )

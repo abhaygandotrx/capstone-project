@@ -10,7 +10,9 @@ RUN npm run build
 # ── Stage 2: serve with unprivileged nginx (runs as uid 101, listens on 8080) ──
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine AS runtime
 LABEL org.opencontainers.image.title="autoops-frontend"
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Docker's embedded DNS by default; Kubernetes sets NGINX_RESOLVER to kube-dns (see Helm chart).
+ENV NGINX_RESOLVER=127.0.0.11     BACKEND_UPSTREAM=http://backend:8000
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
