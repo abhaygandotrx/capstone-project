@@ -1,0 +1,31 @@
+# Development overrides: hot reload for backend, worker and frontend.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# Frontend dev server: http://localhost:5173   API docs: http://localhost:8000/docs
+
+services:
+  backend:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    environment:
+      LOG_LEVEL: DEBUG
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./backend/migrations:/app/migrations:ro
+
+  worker:
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=DEBUG", "--concurrency=1"]
+    volumes:
+      - ./backend/app:/app/app:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      target: build
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    environment:
+      VITE_BACKEND_URL: http://backend:8000
+    ports: !override
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src:ro
+    healthcheck:
+      disable: true

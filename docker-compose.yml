@@ -1,0 +1,126 @@
+# AutoOps AI — production-style local stack.
+#   Core:        docker compose up -d --build
+#   Development: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# Optional stacks (monitoring, CI/CD) are added as profiles in later phases.
+
+name: autoops
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-autoops}:${POSTGRES_PASSWORD:-autoops-dev-password}@postgres:5432/${POSTGRES_DB:-autoops}
+  REDIS_URL: redis://redis:6379/0
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-generate-a-long-random-string}
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:8080}
+  BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@autoops.example.com}
+  BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-ChangeMe!2026}
+  BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Platform Admin}
+  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+  GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+  JENKINS_URL: ${JENKINS_URL:-}
+  JENKINS_USER: ${JENKINS_USER:-}
+  JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-}
+  PROMETHEUS_URL: ${PROMETHEUS_URL:-}
+  LOKI_URL: ${LOKI_URL:-}
+  ALERTMANAGER_URL: ${ALERTMANAGER_URL:-}
+  GRAFANA_URL: ${GRAFANA_URL:-}
+  # Backend is only reachable via the nginx frontend proxy and 127.0.0.1, so trust forwarded headers on the compose network.
+  FORWARDED_ALLOW_IPS: "*"
+  AI_PROVIDER: ${AI_PROVIDER:-rule-based}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-autoops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autoops-dev-password}
+      POSTGRES_DB: ${POSTGRES_DB:-autoops}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 192m }
+
+  migrate:
+    build: { context: ./backend, target: runtime }
+    image: autoops/backend:local
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  backend:
+    image: autoops/backend:local
+    restart: unless-stopped
+    environment: *backend-env
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 512m }
+
+  worker:
+    image: autoops/backend:local
+    restart: unless-stopped
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    environment: *backend-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "celery", "-A", "app.worker.celery_app", "inspect", "ping", "--timeout", "5"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { memory: 384m }
+
+  frontend:
+    build: { context: ./frontend }
+    image: autoops/frontend:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      backend: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { memory: 64m }
+
+volumes:
+  pgdata:
+  redisdata:
