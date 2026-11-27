@@ -6,6 +6,7 @@ Nothing here is simulated: an integration is reported "connected" only when a re
 import os
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 import httpx
@@ -147,6 +148,14 @@ def check_all(force: bool = False) -> list[IntegrationStatus]:
             not_configured_detail="GITHUB_TOKEN not set",
         ),
     ]
-    results = [c() for c in checks]
+    # Run in parallel: worst case is one timeout, not the sum of all of them.
+    with ThreadPoolExecutor(max_workers=len(checks)) as pool:
+        results = list(pool.map(lambda check: check(), checks))
     _cache = (time.monotonic(), results)
     return results
+
+
+def check_core() -> dict[str, str]:
+    """Only the dependencies the API itself needs. Used by liveness/readiness probes — never calls
+    external integrations, so a slow Jenkins or GitHub can never make Kubernetes restart a healthy pod."""
+    return {"postgresql": _check_database().state, "redis": _check_redis(get_settings()).state}

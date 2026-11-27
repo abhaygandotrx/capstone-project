@@ -187,3 +187,17 @@ def test_log_redaction():
 
     out = redact('Authorization: Bearer abc.def.ghi password="hunter2" token=ghp_aaaaaaaaaaaaaaaaaaaaaaaa')
     assert "abc.def.ghi" not in out and "hunter2" not in out and "ghp_aaaa" not in out
+
+
+def test_probes_never_call_external_integrations(client, monkeypatch):
+    """Regression: liveness/readiness must not depend on Jenkins/GitHub/etc. (a slow integration
+    would otherwise make Kubernetes restart a healthy pod)."""
+    from app.services import integrations as integ
+
+    def boom(*_a, **_kw):
+        raise AssertionError("probe called an external integration")
+
+    monkeypatch.setattr(integ, "_http_check", boom)
+    integ._cache = None
+    assert client.get("/health").status_code == 200
+    assert client.get("/ready").status_code == 200

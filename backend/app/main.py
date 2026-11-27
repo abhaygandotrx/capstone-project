@@ -76,8 +76,8 @@ app.include_router(api_router)
 
 @app.get("/health", response_model=HealthOut, tags=["System"])
 def health() -> HealthOut:
-    """Liveness: the process is up. Includes dependency checks for visibility."""
-    results = {r.name: r.state for r in integrations.check_all() if r.name in ("postgresql", "redis")}
+    """Liveness: the process is up. Reports core dependencies for visibility (never external integrations)."""
+    results = integrations.check_core()
     ok = all(v == "connected" for v in results.values())
     return HealthOut(
         status="ok" if ok else "degraded", version=settings.version, environment=settings.environment, checks=results
@@ -87,7 +87,7 @@ def health() -> HealthOut:
 @app.get("/ready", tags=["System"])
 def ready() -> JSONResponse:
     """Readiness: only ready when the database is reachable."""
-    db_state = next(r for r in integrations.check_all(force=True) if r.name == "postgresql").state
+    db_state = integrations.check_core()["postgresql"]
     code = 200 if db_state == "connected" else 503
     return JSONResponse(status_code=code, content={"ready": code == 200, "database": db_state})
 
