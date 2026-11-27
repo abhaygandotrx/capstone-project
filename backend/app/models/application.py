@@ -27,6 +27,12 @@ class Repository(UUIDPrimaryKey, Timestamps, Base):
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     repo_metadata: Mapped[dict] = mapped_column("metadata", JSON, default=dict)
     connected_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Webhook state (the secret itself lives in encrypted_webhook_secret).
+    webhook_id: Mapped[int | None] = mapped_column(Integer)  # set when registered on GitHub via the API
+    webhook_active: Mapped[bool] = mapped_column(Boolean, default=False)
+    webhook_last_delivery_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    webhook_last_event: Mapped[str | None] = mapped_column(String(64))
+    webhook_last_status: Mapped[str | None] = mapped_column(String(32))
 
     applications: Mapped[list["Application"]] = relationship(back_populates="repository")
 

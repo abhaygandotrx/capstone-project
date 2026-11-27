@@ -6,6 +6,7 @@ from app.models.delivery import BuildRecord, DeploymentRecord, PipelineExecution
 from app.models.incident import Incident, IncidentAnalysis, RecoveryAction, RecoveryExecution
 from app.models.platform import AuditLog, BackgroundJob, Notification, SecurityScanResult, SystemSetting
 from app.models.user import Role, User
+from app.models.webhook import WebhookDelivery
 
 __all__ = [
     "Application",
@@ -26,4 +27,5 @@ __all__ = [
     "SecurityScanResult",
     "SystemSetting",
     "User",
+    "WebhookDelivery",
 ]

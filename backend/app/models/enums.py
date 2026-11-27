@@ -39,6 +39,9 @@ class PipelineStatus(StrEnum):
     FAILED = "failed"
     ABORTED = "aborted"
     UNSTABLE = "unstable"
+    # The pipeline could not be executed at all (e.g. Jenkins unreachable). Not a build failure,
+    # so it is excluded from the pipeline success rate.
+    ERROR = "error"
 
 
 class PipelineTrigger(StrEnum):

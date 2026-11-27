@@ -42,6 +42,10 @@ class PipelineExecution(UUIDPrimaryKey, Timestamps, Base):
     duration_seconds: Mapped[float | None] = mapped_column(Float)
     failure_reason: Mapped[str | None] = mapped_column(Text)
     stages: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    # "<application_id>:<commit_sha>" for automatic triggers — a unique key so a re-delivered webhook can
+    # never start a second pipeline for the same commit. NULL for manual runs (re-running is intentional).
+    dedupe_key: Mapped[str | None] = mapped_column(String(160), unique=True)
+    parameters: Mapped[dict] = mapped_column(JSON, default=dict)
     triggered_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     builds: Mapped[list["BuildRecord"]] = relationship(back_populates="pipeline", cascade="all, delete-orphan")

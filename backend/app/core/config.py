@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     local_llm_model: str = ""
 
     integration_timeout_seconds: float = Field(default=3.0, gt=0)
+    # Externally reachable base URL of this API (used to build the GitHub webhook payload URL).
+    # Locally, point a relay such as smee.io at http://localhost:8000/api/v1/webhooks/github.
+    public_api_url: str = "http://localhost:8000"
+    github_api_url: str = "https://api.github.com"
+    github_cache_seconds: int = Field(default=60, ge=0)
 
     @field_validator("database_url")
     @classmethod

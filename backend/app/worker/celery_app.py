@@ -10,7 +10,7 @@ celery_app = Celery(
     "autoops",
     broker=settings.redis_url or "memory://",
     backend=settings.redis_url or "cache+memory://",
-    include=["app.worker.tasks"],
+    include=["app.worker.tasks", "app.worker.pipeline_tasks"],
 )
 celery_app.conf.update(
     task_serializer="json",
